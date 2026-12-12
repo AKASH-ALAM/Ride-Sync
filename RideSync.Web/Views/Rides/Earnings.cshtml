@@ -1,0 +1,25 @@
+@model EarningsVm
+@{ ViewData["Title"] = "Earnings"; }
+<div class="container-xl py-5" style="max-width:900px">
+    <h2 class="mb-2">Your earnings</h2>
+    <p class="muted mb-4">Last 30 days · produced by the <code>usp_GetDriverEarnings</code> stored procedure</p>
+    <div class="d-flex gap-2 mb-4">
+        <div class="stat"><b>৳@Model.TotalFare.ToString("N0")</b><span class="muted small">Total</span></div>
+        <div class="stat"><b>@Model.Trips</b><span class="muted small">Trips</span></div>
+        <div class="stat"><b>@(Model.Trips == 0 ? "—" : "৳" + (Model.TotalFare / Model.Trips).ToString("N0"))</b><span class="muted small">Avg / trip</span></div>
+    </div>
+    @if (Model.Days.Count == 0) { <p class="muted">No completed trips in the last 30 days yet.</p> }
+    else
+    {
+        <table class="table">
+            <thead><tr><th>Day</th><th>Trips</th><th class="text-end">Earned</th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.Days)
+            {
+                <tr><td>@d.Day.ToString("ddd, MMM d, yyyy")</td><td>@d.Trips</td><td class="text-end fw-bold">৳@d.TotalFare.ToString("N0")</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+    <p class="mt-3"><a asp-action="Index" class="fw-bold">← Back to driving</a></p>
+</div>

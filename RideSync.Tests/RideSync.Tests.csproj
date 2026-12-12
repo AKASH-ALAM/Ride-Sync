@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\RideSync.Web.csproj" />
+    <ProjectReference Include="..\RideSync.Web\RideSync.Web.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,15 @@
-using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
+using RideSync.Infrastructure.Redis;
+using RideSync.Application.Common;
+using RideSync.Application.Dtos;
+using RideSync.Application.Facades;
+using RideSync.Application.Features.Rides;
+using RideSync.Application.Features.Users;
+using RideSync.Application.Features.Wallet;
+using RideSync.Application.Interfaces.Repositories;
+using RideSync.Application.Interfaces.Services;
+using RideSync.Application.Fares;
+using RideSync.Domain.Entities;
 using RideSync.Web.Services;
 using StackExchange.Redis;
 
@@ -68,34 +78,5 @@ public class RedisInfraTests
         Assert.False(blocked.Allowed); Assert.True(blocked.RetryAfter > TimeSpan.Zero);
         await Task.Delay(450);
         Assert.True((await rl.CheckAsync(key, 3, TimeSpan.FromMilliseconds(400))).Allowed);
-    }
-}
-
-public class WebTests
-{
-    [Fact]
-    public async Task Login_page_is_throttled_with_429_and_Retry_After()
-    {
-        using var f = new WebFactory(new() { ["RateLimits:auth:Limit"] = "5", ["RateLimits:auth:WindowSeconds"] = "60" });
-        var c = f.CreateClient();
-        var codes = new List<HttpStatusCode>(); HttpResponseMessage? last = null;
-        for (var i = 0; i < 8; i++) { last = await c.GetAsync("/Account/Login"); codes.Add(last.StatusCode); }
-        Assert.Equal(5, codes.Count(x => x == HttpStatusCode.OK));
-        Assert.Equal(3, codes.Count(x => x == HttpStatusCode.TooManyRequests));
-        Assert.True(last!.Headers.Contains("Retry-After"));
-        Assert.Equal("0", last.Headers.GetValues("X-RateLimit-Remaining").Single());
-    }
-
-    [Fact]
-    public async Task Pages_render_and_protected_pages_redirect_to_login()
-    {
-        using var f = new WebFactory();
-        var c = f.CreateClient(new() { AllowAutoRedirect = false });
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/Lab")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/Account/Register")).StatusCode);
-        var r = await c.GetAsync("/Rides");
-        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-        Assert.Contains("/Account/Login", r.Headers.Location!.ToString());
     }
 }

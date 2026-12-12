@@ -1,7 +1,7 @@
+using RideSync.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using RideSync.Web.Models;
 
-namespace RideSync.Web.Data;
+namespace RideSync.Infrastructure.Data;
 
 public class AppDb(DbContextOptions<AppDb> options) : DbContext(options)
 {

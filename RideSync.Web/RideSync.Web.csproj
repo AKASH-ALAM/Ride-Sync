@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <PackageReference Include="StackExchange.Redis" Version="3.4.31" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+
+
+  <!-- Clean Architecture: the Web host references the three layer projects (dependencies point inward) -->
+  <ItemGroup>
+    <ProjectReference Include="..\RideSync.Domain\RideSync.Domain.csproj" />
+    <ProjectReference Include="..\RideSync.Application\RideSync.Application.csproj" />
+    <ProjectReference Include="..\RideSync.Infrastructure\RideSync.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,7 +1,16 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
-using RideSync.Web.Data;
-using RideSync.Web.Models;
+using RideSync.Infrastructure.Data;
+using RideSync.Domain.Entities;
+using RideSync.Application.Common;
+using RideSync.Application.Dtos;
+using RideSync.Application.Facades;
+using RideSync.Application.Features.Rides;
+using RideSync.Application.Features.Users;
+using RideSync.Application.Features.Wallet;
+using RideSync.Application.Interfaces.Repositories;
+using RideSync.Application.Interfaces.Services;
+using RideSync.Application.Fares;
 using RideSync.Web.Services;
 using Xunit.Abstractions;
 

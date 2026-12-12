@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using RideSync.Web.Data;
-using RideSync.Web.Models;
+using RideSync.Infrastructure.Data;
+using RideSync.Domain.Entities;
 using Microsoft.Data.SqlClient;
 using StackExchange.Redis;
 
@@ -49,7 +49,7 @@ public class WebFactory : WebApplicationFactory<Program>
     }
 
     /// A valid ride request: ~4 km across Dhaka.
-    public static RideSync.Web.Services.RideRequestInput Input(string pickup, string drop, string vehicle = "car", string payment = "cash") =>
+    public static RideSync.Application.Dtos.RideRequestInput Input(string pickup, string drop, string vehicle = "car", string payment = "cash") =>
         new(pickup, drop, 23.7461, 90.3742, 23.7937, 90.4066, vehicle, payment);
 
     /// Runs code in its own DI scope — the equivalent of one independent HTTP request.
