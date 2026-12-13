@@ -37,7 +37,11 @@ public class AcceptRideCommandHandler(IUnitOfWork uow, IDistributedLock locks, I
 
         var vehicle = await uow.Users.GetVehicleTypeAsync(cmd.DriverId);
         if (vehicle is not null && vehicle != ride.VehicleType)
-            return Result<Ride>.Fail(Outcome.Invalid, $"This is a {Pricing.Vehicles[ride.VehicleType].Name} ride — your vehicle is a {Pricing.Vehicles[vehicle].Name}");
+        {
+            var rideVehName = Pricing.Vehicles.TryGetValue(ride.VehicleType, out var rv) ? rv.Name : ride.VehicleType;
+            var driverVehName = Pricing.Vehicles.TryGetValue(vehicle, out var dv) ? dv.Name : vehicle;
+            return Result<Ride>.Fail(Outcome.Invalid, $"This is a {rideVehName} ride — your vehicle is a {driverVehName}");
+        }
 
         if (await uow.Rides.HasActiveRideForDriverAsync(cmd.DriverId))
             return Result<Ride>.Fail(Outcome.Conflict, "You already have an active ride");

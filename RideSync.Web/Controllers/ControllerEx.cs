@@ -24,7 +24,7 @@ public static class ControllerEx
     public static IActionResult Flash<T>(this Controller c, Result<T> r, string successMessage, string redirectAction, string controller = "Rides")
     {
         var message = r.Ok ? successMessage : r.Error;
-        if (c.IsAjax()) return c.Json(new { ok = r.Ok, message });
+        if (c.IsAjax()) return c.Json(new { ok = r.Ok, outcome = r.Outcome.ToString().ToLowerInvariant(), message });
         c.TempData[r.Ok ? "ok" : "err"] = message;
         return c.RedirectToAction(redirectAction, controller);
     }

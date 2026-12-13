@@ -13,6 +13,7 @@ public class LoginUserQueryHandler(IUnitOfWork uow) : IRequestHandler<LoginUserQ
 {
     public async Task<User?> Handle(LoginUserQuery q, CancellationToken ct)
     {
+        if (string.IsNullOrEmpty(q.Password)) return null;
         var e = q.Email?.Trim().ToLowerInvariant();
         var user = e is null ? null : await uow.Users.GetByEmailAsync(e);
         return user is not null && BCrypt.Net.BCrypt.Verify(q.Password, user.PasswordHash) ? user : null;

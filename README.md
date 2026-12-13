@@ -3,13 +3,13 @@
 An Uber-style ride-hailing web app — map booking, Bike/Car/XL fares with surge pricing, live driver tracking, ratings, receipts, wallet — built to demonstrate
 **concurrency handling, race-condition prevention, rate limiting and Redis** in a realistic domain.
 
-**Stack:** ASP.NET Core 10 MVC (Razor) · **Clean Architecture** (Domain / Application / Infrastructure / Web) with **CQRS via MediatR**, **Repository + Unit of Work**, Factory & Builder patterns · EF Core + **SQL Server** (+ stored procedure) · Redis (locks, rate limit, cache, GEO) · **SignalR** (Redis backplane) · Leaflet/OpenStreetMap · cookie auth · xUnit
+**Stack:** ASP.NET Core 10 MVC (Razor) · **Clean Architecture** (Domain / Application / Infrastructure / Web) with **CQRS via MediatR**, **Repository + Unit of Work**, Factory & Builder patterns · EF Core + **SQL Server** (+ stored procedure) · Redis (locks, rate limit, cache, GEO) · **SignalR** (Redis backplane) · Leaflet/OpenStreetMap · cookie auth · Serilog · xUnit
 
 ## Run
 ```bash
 docker compose up -d            # SQL Server (:1433) + Redis (:6379)
 dotnet run --project RideSync.Web --urls http://localhost:3000
-dotnet test RideSync.Tests      # 43 tests (34 original + Factory/Builder unit tests + stored-procedure integration tests); each integration class gets its own throwaway SQL Server database
+dotnet test RideSync.Tests      # 44 tests (34 original + Factory/Builder/validation unit tests + stored-procedure integration tests); each integration class gets its own throwaway SQL Server database
 ```
 The `RideSync` database is created automatically on first start (`EnsureCreated`). **After a schema change, drop it** so it is recreated:
 `docker exec ridesync-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'RideSync_Pass123!' -C -Q "ALTER DATABASE RideSync SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE RideSync;"`
@@ -70,7 +70,7 @@ Repository/Unit-of-Work calls, Redis locks/idempotency/cache and realtime notifi
 | Topic | File | What it does |
 |---|---|---|
 | Clean Architecture | `RideSync.Domain/`, `RideSync.Application/`, `RideSync.Infrastructure/`, Web host | dependencies point inward; Application defines ports, Infrastructure/Web are adapters |
-| CQRS (MediatR) | `RideSync.Application/Features/*.cs`, controllers use `ISender` | commands mutate (Request/Accept/Status/Rate/Credit/Debit…), queries read (Estimate/Available/History/Earnings…) |
+| CQRS (MediatR) | `RideSync.Application/Features/{Rides,Wallet,Users}/`, controllers use `ISender` | commands mutate (Request/Accept/Status/Rate/Credit/Debit…), queries read (Estimate/Available/History/Earnings…) |
 | Repository + Unit of Work | `RideSync.Application/Interfaces/Repositories/` (interfaces only, one per file), `RideSync.Infrastructure/Persistence/Repositories/` (EfUnitOfWork + one repository class per file) | handlers see `IUnitOfWork` only; one scoped `AppDb` = one UoW; EF exceptions translated (`ConcurrencyConflictException`, `DuplicateKeyException`) |
 | Factory (fares) | contracts in `RideSync.Application/Interfaces/Fares/`, implementations in `RideSync.Application/Fares/` (FareCalculatorFactory, one calculator per vehicle class) | `IFareCalculatorFactory` → Bike/Car/XL calculators; `Pricing.Fare` delegates to it |
 | Builder (ride creation) | `RideSync.Application/RideBuilder.cs`, used in `RequestRideCommandHandler` | fluent validated assembly from rider + route + vehicle + payment + server quote |
@@ -82,11 +82,11 @@ Repository/Unit-of-Work calls, Redis locks/idempotency/cache and realtime notifi
 | Race: double-click / two tabs | `RequestRideCommandHandler` | per-rider lock + idempotency key (hidden form field) |
 | Rate limit | `RideSync.Web/Middleware/RateLimitMiddleware.cs`, `RideSync.Infrastructure/Redis/RedisRateLimiter.cs` | Lua sliding window, per user/IP, per-route policy, `429` + `Retry-After` |
 | Driver presence / nearby | `RideSync.Infrastructure/Redis/DriverPresence.cs` | Redis GEO + heartbeat ZSET (30 s TTL) |
-| Realtime backplane | `RideSync.Web/Program.cs`, `RideSync.Web/Services/RideNotifier.cs` (Web adapter for `IRideNotifier`) | SignalR over Redis pub/sub |
+| Realtime backplane | `RideSync.Web/Program.cs`, `RideSync.Web/Services/SignalRRideNotifier.cs` (Web adapter for `IRideNotifier`) | SignalR over Redis pub/sub |
 | Redis cache | `GetAvailableRidesQueryHandler` | cache-aside for the driver's hot "available rides" list, invalidated on writes |
-| Proof | `RideSync.Web/Controllers/LabController.cs`, `RideSync.Tests/` | parallel load on safe vs deliberately buggy code; 43 tests (real SQL Server + Redis) |
+| Proof | `RideSync.Web/Controllers/LabController.cs`, `RideSync.Tests/` | parallel load on safe vs deliberately buggy code; 44 tests (real SQL Server + Redis) |
 
-Rate limits: `appsettings.json → RateLimits` (login/register 10/min per IP, ride request 5/min, wallet 30/min, default 120/min).
+Rate limits: `appsettings.json → RateLimits` (login/register 20/min per IP, ride request 5/min, wallet 30/min, lab 10/min, default 120/min).
 
 ## Known limitations
 - Single-node Redis lock (not Redlock); fine for one Redis, not multi-master failover.

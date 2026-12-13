@@ -1,7 +1,7 @@
+using MediatR;
 using Microsoft.AspNetCore.SignalR;
-using Microsoft.EntityFrameworkCore;
+using RideSync.Application.Features.Rides;
 using RideSync.Application.Interfaces.Services;
-using RideSync.Infrastructure.Data;
 using RideSync.Domain.Entities;
 
 namespace RideSync.Web.Services;
@@ -12,7 +12,7 @@ namespace RideSync.Web.Services;
 /// SignalRRideNotifier's job (the IRideNotifier adapter), presence storage is DriverPresence's job.
 /// Authenticated via the same cookie as MVC; Clients.User(id) targets every tab of that user.
 /// </summary>
-public class RideHub : Hub
+public class RideHub(IDriverPresence presence, ISender sender) : Hub
 {
     public override async Task OnConnectedAsync()
     {
@@ -22,7 +22,7 @@ public class RideHub : Hub
 
     public Task GoOnline(double lat, double lng) => Update(lat, lng, null);
 
-    public async Task GoOffline() => await Presence.GoOfflineAsync(Me);
+    public async Task GoOffline() => await presence.GoOfflineAsync(Me);
 
     /// Heartbeat + position (every ~3 s while online). If the driver is on a trip, relay the position to that trip's rider.
     public async Task UpdateLocation(double lat, double lng, Guid? rideId) => await Update(lat, lng, rideId);
@@ -30,15 +30,13 @@ public class RideHub : Hub
     private async Task Update(double lat, double lng, Guid? rideId)
     {
         if (Context.User?.IsInRole(Roles.Driver) != true || lat is < -90 or > 90 || lng is < -180 or > 180) return;
-        await Presence.UpdateAsync(Me, lat, lng);
+        await presence.UpdateAsync(Me, lat, lng);
         if (rideId is { } rid)
         {
-            var riderId = await Db.Rides.AsNoTracking().Where(r => r.Id == rid && r.DriverId == Me).Select(r => (Guid?)r.RiderId).FirstOrDefaultAsync();
+            var riderId = await sender.Send(new GetRideRiderForDriverQuery(rid, Me));
             if (riderId is { } rider) await Clients.User(rider.ToString()).SendAsync("DriverLocation", new { rideId = rid, lat, lng });
         }
     }
 
     private Guid Me => Guid.Parse(Context.UserIdentifier!);
-    private IDriverPresence Presence => Context.GetHttpContext()!.RequestServices.GetRequiredService<IDriverPresence>();
-    private AppDb Db => Context.GetHttpContext()!.RequestServices.GetRequiredService<AppDb>();
 }

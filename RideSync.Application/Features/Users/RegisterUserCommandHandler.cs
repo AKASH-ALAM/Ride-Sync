@@ -1,5 +1,6 @@
 using RideSync.Application.Common;
 using RideSync.Application.Common.Exceptions;
+using RideSync.Application.Fares;
 using RideSync.Application.Interfaces.Repositories;
 using RideSync.Domain.Entities;
 using MediatR;
@@ -17,12 +18,25 @@ public class RegisterUserCommandHandler(IUnitOfWork uow) : IRequestHandler<Regis
     {
         if (string.IsNullOrWhiteSpace(cmd.Name) || string.IsNullOrWhiteSpace(cmd.Email) || (cmd.Password?.Length ?? 0) < 6)
             return Result<User>.Fail(Outcome.Invalid, "Name, email and a 6+ character password are required");
-        if (cmd.Role == Roles.Driver && string.IsNullOrWhiteSpace(cmd.Vehicle))
-            return Result<User>.Fail(Outcome.Invalid, "Vehicle number is required for drivers");
+        if (cmd.Role is not (Roles.Rider or Roles.Driver))
+            return Result<User>.Fail(Outcome.Invalid, "Invalid role");
+
+        string? vehicleNumber = null;
+        string? vehicleType = null;
+        if (cmd.Role == Roles.Driver)
+        {
+            if (string.IsNullOrWhiteSpace(cmd.Vehicle))
+                return Result<User>.Fail(Outcome.Invalid, "Vehicle number is required for drivers");
+            vehicleNumber = cmd.Vehicle.Trim();
+            vehicleType = string.IsNullOrWhiteSpace(cmd.VehicleType) ? "car" : cmd.VehicleType.Trim().ToLowerInvariant();
+            if (!Pricing.Vehicles.ContainsKey(vehicleType))
+                return Result<User>.Fail(Outcome.Invalid, "Invalid vehicle type");
+        }
 
         var user = new User
         {
-            Name = cmd.Name.Trim(), Email = cmd.Email.Trim().ToLowerInvariant(), Role = cmd.Role, VehicleNumber = cmd.Vehicle, VehicleType = cmd.Role == Roles.Driver ? (cmd.VehicleType ?? "car") : null,
+            Name = cmd.Name.Trim(), Email = cmd.Email.Trim().ToLowerInvariant(), Role = cmd.Role,
+            VehicleNumber = vehicleNumber, VehicleType = vehicleType,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(cmd.Password)
         };
         uow.Users.Add(user);

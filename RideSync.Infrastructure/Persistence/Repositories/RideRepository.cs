@@ -60,6 +60,10 @@ public sealed class RideRepository(AppDb db) : IRideRepository
     public Task<Guid?> GetDriverIdAsync(Guid rideId) =>
         db.Rides.Where(r => r.Id == rideId).Select(r => r.DriverId).FirstAsync();
 
+    public Task<Guid?> GetRiderIdForDriverAsync(Guid rideId, Guid driverId) =>
+        db.Rides.AsNoTracking().Where(r => r.Id == rideId && r.DriverId == driverId)
+            .Select(r => (Guid?)r.RiderId).FirstOrDefaultAsync();
+
     public async Task UnsafeAssignAsync(Guid rideId, Guid driverId) =>
         await db.Rides.Where(r => r.Id == rideId).ExecuteUpdateAsync(s => s
             .SetProperty(r => r.DriverId, driverId).SetProperty(r => r.Status, RideStatus.Accepted));

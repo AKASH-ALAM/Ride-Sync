@@ -81,12 +81,18 @@
     const btn = e.submitter;
     const body = new FormData(f, btn);   // build BEFORE disabling: a disabled submit button is left out (it carries the star rating's value)
     if (btn) btn.disabled = true;
+    let refresh = true;
     try {
       const r = await fetch(f.action, { method: 'POST', body, headers: { 'X-Requested-With': 'fetch' } });
-      if (r.status === 429) RS.toast('Too many requests — try again in a moment', true);
-      else { const j = await r.json(); RS.toast(j.message, !j.ok); }
-    } catch { RS.toast('Network error — please try again', true); }
-    await RS.refreshPanel();
+      if (r.status === 429) { RS.toast('Too many requests — try again in a moment', true); refresh = false; }
+      else {
+        const j = await r.json();
+        RS.toast(j.message, !j.ok);
+        if (!j.ok && f.id === 'bookForm' && j.outcome !== 'conflict') refresh = false;
+      }
+    } catch { RS.toast('Network error — please try again', true); refresh = false; }
+    if (refresh) await RS.refreshPanel();
+    else if (btn) btn.disabled = false;
   });
 
   // Realtime: SignalR (Redis backplane on the server). Any ride event → just re-fetch the panel.

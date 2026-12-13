@@ -35,6 +35,7 @@ public interface IRideRepository
     Task<int> TryRateAtomicAsync(Guid rideId, Guid riderId, int stars);
 
     Task<Guid?> GetDriverIdAsync(Guid rideId);
+    Task<Guid?> GetRiderIdForDriverAsync(Guid rideId, Guid driverId);
 
     /// DELIBERATELY BUGGY blind assign (no lock, no WHERE status='pending') — exists only for the Race Lab demo.
     Task UnsafeAssignAsync(Guid rideId, Guid driverId);

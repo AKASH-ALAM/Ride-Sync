@@ -91,4 +91,16 @@ public class PatternTests
         // bogus payment method
         Assert.Throws<InvalidOperationException>(() => FullBuilder(riderId).WithPayment("card").Build());
     }
+
+    [Fact]
+    public async Task Register_rejects_unknown_role_or_vehicle_type()
+    {
+        var handler = new RegisterUserCommandHandler(null!);
+
+        var badRole = await handler.Handle(new RegisterUserCommand("Admin", "a@t.dev", "secret1", "Admin", null, null), default);
+        Assert.Equal(Outcome.Invalid, badRole.Outcome);
+
+        var badVehicle = await handler.Handle(new RegisterUserCommand("Driver", "d@t.dev", "secret1", Roles.Driver, "DHA-1234", "rocket"), default);
+        Assert.Equal(Outcome.Invalid, badVehicle.Outcome);
+    }
 }

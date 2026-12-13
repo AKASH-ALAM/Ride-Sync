@@ -117,7 +117,7 @@
   const remember = (p) => {
     try { localStorage.setItem('rs_recent', JSON.stringify([p, ...recent().filter((x) => x.label !== p.label)].slice(0, 4))); } catch { }
   };
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // one global listener closes every open dropdown when you click elsewhere
   if (!window.__rsSuggestClose) {
@@ -130,20 +130,31 @@
     const box = input.parentElement.querySelector('.suggest'); let t, seq = 0, remote = [];
     const caret = input.parentElement.querySelector('.caret');
 
-    const item = (cls, icon, title, sub, data) => `<button type="button" class="${cls}" data-d='${esc(JSON.stringify(data))}'><span class="si">${icon}</span><span>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>`;
+    const hd = (text) => { const d = document.createElement('div'); d.className = 'hd'; d.textContent = text; return d; };
+    const item = (cls, icon, title, sub, data) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (cls) btn.className = cls;
+      btn.dataset.d = JSON.stringify(data);
+      const si = document.createElement('span'); si.className = 'si'; si.textContent = icon;
+      const body = document.createElement('span'); body.textContent = title;
+      if (sub) { const sm = document.createElement('small'); sm.textContent = sub; body.appendChild(sm); }
+      btn.append(si, body);
+      return btn;
+    };
 
     function render() {
       const q = input.value.trim().toLowerCase();
       const match = (p) => !q || (p.label || '').toLowerCase().includes(q);
-      let html = '';
-      if (kind === 'pickup') html += item('', '📍', 'Use my current location', 'Uses your device GPS', { act: 'locate' });
+      const nodes = [];
+      if (kind === 'pickup') nodes.push(item('', '📍', 'Use my current location', 'Uses your device GPS', { act: 'locate' }));
       const rec = recent().filter(match);
-      if (rec.length) html += '<div class="hd">Recent</div>' + rec.map((p) => item('', '🕘', p.label.split(',')[0], p.label.split(',').slice(1).join(',').trim(), p)).join('');
+      if (rec.length) nodes.push(hd('Recent'), ...rec.map((p) => item('', '🕘', p.label.split(',')[0], p.label.split(',').slice(1).join(',').trim(), p)));
       const pop = PLACES.filter(match);
-      if (pop.length) html += '<div class="hd">Popular places</div>' + pop.map((p) => item('', '📌', p.name, p.area, p)).join('');
-      if (remote.length) html += '<div class="hd">Search results</div>' + remote.map((p) => item('', '🔎', p.label.split(',')[0], p.label.split(',').slice(1).join(',').trim(), p)).join('');
-      if (!html) html = '<div class="hd">No matches — keep typing to search the map</div>';
-      box.innerHTML = html; box.hidden = false;
+      if (pop.length) nodes.push(hd('Popular places'), ...pop.map((p) => item('', '📌', p.name, p.area, p)));
+      if (remote.length) nodes.push(hd('Search results'), ...remote.map((p) => item('', '🔎', p.label.split(',')[0], p.label.split(',').slice(1).join(',').trim(), p)));
+      if (!nodes.length) nodes.push(hd('No matches — keep typing to search the map'));
+      box.replaceChildren(...nodes); box.hidden = false;
     }
 
     box.addEventListener('click', (e) => {
